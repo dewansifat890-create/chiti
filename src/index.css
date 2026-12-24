@@ -48,6 +48,14 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
+
+  @media (max-width: 768px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
 }
 
 .font-display-bn {

@@ -4,7 +4,7 @@ import {ErrorBoundary} from './components/ErrorBoundary';
 import {initFirebaseAnalytics} from './lib/firebase';
 import './index.css';
 
-// Prevent accidental zoom-in/zoom-out on desktop (Ctrl/Cmd + wheel, shortcuts, trackpad pinch)
+// Strictly lock zoom-in and zoom-out across desktop, Chrome, and mobile touchscreens
 if (typeof window !== 'undefined') {
   window.addEventListener(
     'wheel',
@@ -21,13 +21,28 @@ if (typeof window !== 'undefined') {
     (e: KeyboardEvent) => {
       if (
         (e.ctrlKey || e.metaKey) &&
-        (e.key === '+' || e.key === '-' || e.key === '=' || e.key === '_' || e.key === '0')
+        (e.key === '+' ||
+          e.key === '-' ||
+          e.key === '=' ||
+          e.key === '_' ||
+          e.key === '0' ||
+          e.code === 'NumpadAdd' ||
+          e.code === 'NumpadSubtract' ||
+          e.code === 'Numpad0')
       ) {
         e.preventDefault();
       }
     },
     {passive: false}
   );
+
+  const blockPinchTouch = (e: TouchEvent) => {
+    if (e.touches.length > 1) {
+      e.preventDefault();
+    }
+  };
+  document.addEventListener('touchstart', blockPinchTouch, {passive: false});
+  document.addEventListener('touchmove', blockPinchTouch, {passive: false});
 
   const blockGesture = (e: Event) => e.preventDefault();
   document.addEventListener('gesturestart', blockGesture, {passive: false});
