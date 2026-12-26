@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
@@ -23,9 +23,11 @@ import {
   GalleryPhoto,
   ThemeMood,
   WishData,
+  isEnvelopeTemplate,
 } from '../types/wish';
 import {
   CARTOON_GALLERY_IMAGES,
+  createEditableWishForTemplate,
   GENERATED_IMAGES,
   THEME_MOODS,
 } from '../data/templates';
@@ -155,28 +157,101 @@ function splitToParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
+const DRAFT_STORAGE_PREFIX = 'khaam_studio_draft_v1_';
+
+function loadTemplateDraft(templateId: WishData['templateId']): WishData | null {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STORAGE_PREFIX + templateId);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as WishData | null;
+    if (!parsed || typeof parsed !== 'object' || parsed.templateId !== templateId) {
+      return null;
+    }
+    return {
+      ...createEditableWishForTemplate(templateId),
+      ...parsed,
+      slug: '',
+      galleryPhotos: Array.isArray(parsed.galleryPhotos) ? parsed.galleryPhotos : [],
+      customTopics: Array.isArray(parsed.customTopics) ? parsed.customTopics : [],
+      hiddenTopics: Array.isArray(parsed.hiddenTopics) ? parsed.hiddenTopics : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveTemplateDraft(wish: WishData): void {
+  try {
+    const payload: WishData = { ...wish, slug: '' };
+    window.localStorage.setItem(
+      DRAFT_STORAGE_PREFIX + wish.templateId,
+      JSON.stringify(payload)
+    );
+  } catch {
+    // Ignore storage quota or private-mode errors cleanly
+  }
+}
+
+function clearTemplateDraft(templateId: WishData['templateId']): void {
+  try {
+    window.localStorage.removeItem(DRAFT_STORAGE_PREFIX + templateId);
+  } catch {
+    // ignore
+  }
+}
+
 export const WishCustomizerStudio: React.FC<WishCustomizerStudioProps> = ({
   initialWish,
   onBack,
   onSaved,
   onOpenFullPreview,
 }) => {
-  const isEnvelope = initialWish.templateId === 'envelope_love';
+  const isEnvelope = isEnvelopeTemplate(initialWish.templateId);
   const maxGalleryPhotos = isEnvelope ? 5 : 8;
+  const isDraftMode = !initialWish.slug;
 
-  const [wish, setWish] = useState<WishData>(() => ({
-    ...initialWish,
-    occasionName:
-      initialWish.occasionName ||
-      (initialWish.templateId === 'birthday_candle'
-        ? 'শুভ জন্মদিন'
-        : initialWish.templateId === 'friendship_tea'
-          ? 'প্রিয় বন্ধুর চিঠি'
-          : initialWish.templateId === 'anniversary_lantern'
-            ? 'অ্যানিভার্সারি'
-            : 'ভালোবাসার ১০০ দিন'),
-    rawDateInput: initialWish.rawDateInput || '20.12.2026',
-  }));
+  const [wish, setWish] = useState<WishData>(() => {
+    if (isDraftMode) {
+      const savedDraft = loadTemplateDraft(initialWish.templateId);
+      if (savedDraft) return savedDraft;
+    }
+    return {
+      ...initialWish,
+      occasionName:
+        initialWish.occasionName ||
+        (initialWish.templateId === 'birthday_candle'
+          ? 'শুভ জন্মদিন'
+          : initialWish.templateId === 'friendship_tea'
+            ? 'প্রিয় বন্ধুর চিঠি'
+            : initialWish.templateId === 'anniversary_lantern' ||
+                initialWish.templateId === 'envelope_anniversary'
+              ? 'শুভ বিবাহ বার্ষিকী'
+              : 'ভালোবাসার ১০০ দিন'),
+      rawDateInput: initialWish.rawDateInput || '20.12.2026',
+    };
+  });
+  const latestWishRef = useRef<WishData>(wish);
+  latestWishRef.current = wish;
+
+  // Auto-save per-template draft (including uploaded photos & custom topics)
+  useEffect(() => {
+    if (!isDraftMode) return;
+    const timer = window.setTimeout(() => {
+      saveTemplateDraft(wish);
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [wish, isDraftMode]);
+
+  // Flush the latest draft on unmount (e.g. clicking Back right after editing)
+  useEffect(() => {
+    if (!isDraftMode) return;
+    return () => {
+      saveTemplateDraft(latestWishRef.current);
+    };
+  }, [isDraftMode]);
+
   const [tab, setTab] = useState<EditorTab>('basics');
   const [showLivePreviewPopup, setShowLivePreviewPopup] = useState(false);
   const [notepadTarget, setNotepadTarget] = useState<NotepadTarget | null>(null);
@@ -223,6 +298,17 @@ export const WishCustomizerStudio: React.FC<WishCustomizerStudioProps> = ({
 
   const updateField = <K extends keyof WishData>(key: K, value: WishData[K]) => {
     setWish((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleResetDraft = () => {
+    clearTemplateDraft(wish.templateId);
+    const fresh = createEditableWishForTemplate(wish.templateId);
+    latestWishRef.current = fresh;
+    setWish(fresh);
+    setHeadingError('');
+    setUploadError('');
+    setUploadStatus('');
+    setNotepadTarget(null);
   };
 
   const handleNameChange = (field: 'recipientName' | 'senderName', value: string) => {
@@ -487,8 +573,9 @@ export const WishCustomizerStudio: React.FC<WishCustomizerStudioProps> = ({
           ? 'bday'
           : wish.templateId === 'friendship_tea'
             ? 'frnd'
-            : wish.templateId === 'anniversary_lantern'
-              ? 'day'
+            : wish.templateId === 'anniversary_lantern' ||
+                wish.templateId === 'envelope_anniversary'
+              ? 'anniv'
               : 'love';
       const slug = wish.slug || generateWishSlug(prefix);
       const finalHeader = wish.headerTitle.trim() || 'প্রিয় মানুষের জন্য';
@@ -614,6 +701,18 @@ export const WishCustomizerStudio: React.FC<WishCustomizerStudioProps> = ({
                 </button>
               );
             })}
+
+            {isDraftMode && (
+              <button
+                type="button"
+                onClick={handleResetDraft}
+                title="এই টেম্পলেটের ড্রাফট রিসেট করুন"
+                className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-sans-bn text-[12px] font-medium text-[#8C5B42] hover:text-[#6A1019] hover:bg-[#F5E9DA] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>রিসেট</span>
+              </button>
+            )}
           </div>
 
           {/* Scrollable Form Fields */}
@@ -701,8 +800,10 @@ export const WishCustomizerStudio: React.FC<WishCustomizerStudioProps> = ({
                         updateField(
                           'mainHeading',
                           wish.occasionName?.trim()
-                            ? `${wish.occasionName.trim()} শুভেচ্ছা`
-                            : 'ভালোবাসার ১০০ দিনের শুভেচ্ছা'
+                            ? `${wish.occasionName.trim()}`
+                            : wish.templateId === 'envelope_anniversary'
+                              ? 'শুভ বিবাহ বার্ষিকী'
+                              : 'ভালোবাসার ১০০ দিনের শুভেচ্ছা'
                         );
                       }}
                       className="inline-flex items-center gap-1 font-sans-bn text-[11.5px] font-semibold text-[#6A1019] hover:underline cursor-pointer"
@@ -1249,7 +1350,7 @@ export const WishCustomizerStudio: React.FC<WishCustomizerStudioProps> = ({
             className="relative w-full max-w-[390px] h-full max-h-[780px] rounded-[34px] overflow-hidden shadow-[0_28px_70px_-24px_rgba(78,18,24,0.42),0_0_0_1px_rgba(255,255,255,0.8)] bg-[#FCF2E4]"
             style={{ containerType: 'size' }}
           >
-            {previewWish.templateId === 'envelope_love' ? (
+            {isEnvelopeTemplate(previewWish.templateId) ? (
               <WishLetterPage wishData={previewWish} isPreview />
             ) : (
               <SpecialWishViewer wish={previewWish} isPreview embedded />

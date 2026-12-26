@@ -1,8 +1,13 @@
 export type TemplateId =
   | 'envelope_love'
+  | 'envelope_anniversary'
   | 'birthday_candle'
   | 'friendship_tea'
   | 'anniversary_lantern';
+
+export function isEnvelopeTemplate(templateId?: TemplateId | null): boolean {
+  return templateId === 'envelope_love' || templateId === 'envelope_anniversary';
+}
 
 export type TemplateCategory = 'all' | 'love' | 'birthday' | 'anniversary' | 'wishes';
 

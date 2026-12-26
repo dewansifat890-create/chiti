@@ -1019,7 +1019,25 @@
   animation: pin-shake 400ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
+/* Smooth GPU-accelerated marquee ribbon inside the শুভ বিবাহ বার্ষিকী envelope */
+@keyframes anniversary-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.anniversary-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: anniversary-marquee-scroll 14s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .anniversary-marquee-track,
   .seal-idle,
   .seal-halo,
   .seal-halo-delay,

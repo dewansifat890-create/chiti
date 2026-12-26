@@ -5,6 +5,7 @@ import { TemplateGalleryHome } from './components/TemplateGalleryHome';
 import { WishCustomizerStudio } from './components/WishCustomizerStudio';
 import { User } from 'firebase/auth';
 import {
+  DEFAULT_DEMO_ANNIVERSARY_ENVELOPE_WISH,
   DEFAULT_SIFAT_ADIBA_WISH,
   createEditableWishForTemplate,
 } from './data/templates';
@@ -15,7 +16,7 @@ import {
   saveUserWishToFirebase,
   subscribeToAuth,
 } from './lib/firebase';
-import { TemplateId, WishData } from './types/wish';
+import { TemplateId, WishData, isEnvelopeTemplate } from './types/wish';
 import {
   decodeWishFromHash,
   deleteSavedWish,
@@ -34,21 +35,109 @@ const BG_MUSIC_SRC =
 
 type AppView = 'home' | 'studio' | 'viewer' | 'loading_link' | 'link_not_found';
 
+function getInitialRouteState(): {
+  view: AppView;
+  wish: WishData;
+  isShared: boolean;
+  needsRemoteSlug: string;
+  hashRaw: string;
+} {
+  if (typeof window === 'undefined') {
+    return {
+      view: 'home',
+      wish: DEFAULT_SIFAT_ADIBA_WISH,
+      isShared: false,
+      needsRemoteSlug: '',
+      hashRaw: '',
+    };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get('w')?.trim() || '';
+  const hashRaw = window.location.hash.startsWith('#w=')
+    ? window.location.hash.slice(3)
+    : '';
+
+  if (!slug && !hashRaw) {
+    return {
+      view: 'home',
+      wish: DEFAULT_SIFAT_ADIBA_WISH,
+      isShared: false,
+      needsRemoteSlug: '',
+      hashRaw: '',
+    };
+  }
+
+  if (slug === DEFAULT_SIFAT_ADIBA_WISH.slug) {
+    return {
+      view: 'viewer',
+      wish: DEFAULT_SIFAT_ADIBA_WISH,
+      isShared: true,
+      needsRemoteSlug: '',
+      hashRaw,
+    };
+  }
+
+  if (slug === DEFAULT_DEMO_ANNIVERSARY_ENVELOPE_WISH.slug) {
+    return {
+      view: 'viewer',
+      wish: DEFAULT_DEMO_ANNIVERSARY_ENVELOPE_WISH,
+      isShared: true,
+      needsRemoteSlug: '',
+      hashRaw,
+    };
+  }
+
+  if (slug) {
+    const localInstant = loadSavedWishes().find((w) => w.slug === slug);
+    if (localInstant) {
+      return {
+        view: 'viewer',
+        wish: localInstant,
+        isShared: true,
+        needsRemoteSlug: '',
+        hashRaw,
+      };
+    }
+  }
+
+  if (hashRaw) {
+    const decoded = decodeWishFromHash(hashRaw);
+    if (decoded) {
+      return {
+        view: 'viewer',
+        wish: decoded,
+        isShared: true,
+        needsRemoteSlug: '',
+        hashRaw,
+      };
+    }
+  }
+
+  return {
+    view: 'loading_link',
+    wish: DEFAULT_SIFAT_ADIBA_WISH,
+    isShared: true,
+    needsRemoteSlug: slug,
+    hashRaw,
+  };
+}
+
 export default function App() {
-  const [view, setView] = useState<AppView>('home');
-  const [activeWish, setActiveWish] = useState<WishData>(DEFAULT_SIFAT_ADIBA_WISH);
+  const [initialRoute] = useState(getInitialRouteState);
+  const [view, setView] = useState<AppView>(initialRoute.view);
+  const [activeWish, setActiveWish] = useState<WishData>(initialRoute.wish);
   const [studioWish, setStudioWish] = useState<WishData>(() =>
     createEditableWishForTemplate('envelope_love')
   );
   const [savedWishes, setSavedWishes] = useState<WishData[]>(() => loadSavedWishes());
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isSharedRecipient, setIsSharedRecipient] = useState(false);
+  const [isSharedRecipient, setIsSharedRecipient] = useState(initialRoute.isShared);
 
-  // Envelope animation & audio state (preserved cleanly for envelope_love template)
+  // Envelope animation & audio state (shared by both 3D envelope templates)
   const [stage, setStage] = useState<Stage>('idle');
   const [muted, setMuted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [imagesReady, setImagesReady] = useState(false);
+  const [imagesReady, setImagesReady] = useState(true);
   const timersRef = useRef<number[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
@@ -74,94 +163,49 @@ export default function App() {
     setIsPlaying(false);
   }, [clearFadeTimer]);
 
-  // Preload essential envelope layers quietly in background
+  // Preload essential envelope layers quietly in background (never blocks initial paint)
   useEffect(() => {
     const essential = [
+      ENVELOPE_ASSETS.coverNoHearts,
       ENVELOPE_ASSETS.cleanCover,
       ENVELOPE_ASSETS.envelopeFlap,
       ENVELOPE_ASSETS.ribbonLeft,
       ENVELOPE_ASSETS.ribbonRight,
       ENVELOPE_ASSETS.waxSeal,
     ];
-    let cancelled = false;
-    let loaded = 0;
-    const readyTimer = window.setTimeout(() => {
-      if (!cancelled) setImagesReady(true);
-    }, 350);
-
     essential.forEach((src) => {
       const img = new Image();
       img.decoding = 'async';
-      const done = () => {
-        loaded += 1;
-        if (!cancelled && loaded >= essential.length) {
-          setImagesReady(true);
-        }
-      };
-      img.onload = done;
-      img.onerror = done;
       img.src = src;
     });
 
+    setImagesReady(true);
     return () => {
-      cancelled = true;
-      window.clearTimeout(readyTimer);
       clearSequenceTimers();
       clearFadeTimer();
     };
   }, [clearSequenceTimers, clearFadeTimer]);
 
-  // Handle direct shared links (?w=slug or #w=encodedPayload) across devices in Chrome
+  // Fetch remote shared wish ONLY when not already resolved synchronously on Frame 0
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const slug = params.get('w')?.trim() || '';
-    const hashRaw = window.location.hash.startsWith('#w=')
-      ? window.location.hash.slice(3)
-      : '';
-
-    if (!slug && !hashRaw) return;
-
-    setIsSharedRecipient(true);
-
-    if (slug === DEFAULT_SIFAT_ADIBA_WISH.slug) {
-      setActiveWish(DEFAULT_SIFAT_ADIBA_WISH);
-      setStage('idle');
-      setView('viewer');
-      return;
-    }
+    const { needsRemoteSlug, hashRaw } = initialRoute;
+    if (!needsRemoteSlug) return;
 
     let cancelled = false;
-    setView('loading_link');
-
     void (async () => {
-      // 1. Try cloud Firebase fetch first (supports full uploaded photos across devices)
-      if (slug) {
-        const remote = await fetchWishFromFirebase(slug);
-        if (!cancelled && remote) {
-          setActiveWish(remote);
-          setStage('idle');
-          setView('viewer');
-          return;
-        }
+      const remote = await fetchWishFromFirebase(needsRemoteSlug);
+      if (!cancelled && remote) {
+        upsertSavedWish(remote);
+        setActiveWish(remote);
+        setStage('idle');
+        setView('viewer');
+        return;
       }
 
-      // 2. Try self-contained URL hash fallback
       if (hashRaw) {
         const decoded = decodeWishFromHash(hashRaw);
         if (!cancelled && decoded) {
           setActiveWish(decoded);
-          setStage('idle');
-          setView('viewer');
-          return;
-        }
-      }
-
-      // 3. Try local device saved wishes
-      if (slug) {
-        const local = loadSavedWishes().find((w) => w.slug === slug);
-        if (!cancelled && local) {
-          setActiveWish(local);
           setStage('idle');
           setView('viewer');
           return;
@@ -176,7 +220,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialRoute]);
 
   // Listen to Firebase Auth state and sync account-saved wishes
   useEffect(() => {
@@ -340,14 +384,10 @@ export default function App() {
 
   if (view === 'loading_link') {
     return (
-      <main className="ambient-canvas min-h-[100dvh] w-full flex flex-col items-center justify-center p-6 text-center">
-        <p className="font-display-bn text-[28px] text-[#6A1019] mb-2">
-          আপনার উইশিং পেজ খোলা হচ্ছে…
-        </p>
-        <p className="font-sans-bn text-[14px] text-[#7D4B3B]">
-          এক মুহূর্ত অপেক্ষা করুন।
-        </p>
-      </main>
+      <main
+        aria-busy="true"
+        className="ambient-canvas min-h-[100dvh] w-full flex items-center justify-center"
+      />
     );
   }
 
@@ -383,14 +423,14 @@ export default function App() {
   }
 
   if (view === 'viewer') {
-    if (activeWish.templateId === 'envelope_love') {
+    if (isEnvelopeTemplate(activeWish.templateId)) {
       return (
         <main className="ambient-canvas relative min-h-[100dvh] w-full flex items-center justify-center overflow-hidden">
           <audio
             ref={audioRef}
             src={BG_MUSIC_SRC}
             loop
-            preload="metadata"
+            preload="none"
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             onEnded={() => {

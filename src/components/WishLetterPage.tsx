@@ -40,6 +40,12 @@ export const WishLetterPage: React.FC<WishLetterPageProps> = ({
   wishData,
 }) => {
   const activeWish = wishData || DEFAULT_SIFAT_ADIBA_WISH;
+  const isAnniversaryEnvelope = activeWish.templateId === 'envelope_anniversary';
+  const marqueeLabel = isAnniversaryEnvelope
+    ? (activeWish.occasionName?.trim() && !activeWish.occasionName.includes('১০০')
+        ? activeWish.occasionName.trim()
+        : 'শুভ বিবাহ বার্ষিকী')
+    : '';
   const isCustomWish = Boolean(wishData && wishData.slug !== DEFAULT_SIFAT_ADIBA_WISH.slug);
   const isTopicHidden = (key: string) => Boolean(activeWish.hiddenTopics?.includes(key));
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -641,12 +647,38 @@ export const WishLetterPage: React.FC<WishLetterPageProps> = ({
           </div>
         </div>
 
+        {/* Smooth Marquee Ribbon inside the শুভ বিবাহ বার্ষিকী Envelope */}
+        {isAnniversaryEnvelope && (
+          <div
+            aria-label={marqueeLabel}
+            className="relative z-20 w-full overflow-hidden mt-2.5 py-1.5 border-y border-[#C88D2C]/45"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(106,16,25,0.96) 0%, rgba(138,24,36,0.98) 50%, rgba(106,16,25,0.96) 100%)',
+              boxShadow: '0 4px 12px -6px rgba(74, 14, 20, 0.45)',
+            }}
+          >
+            <div className="anniversary-marquee-track font-serif-bn text-[12.5px] font-semibold tracking-[0.02em] text-[#FCEAD2]">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <span
+                  key={idx}
+                  aria-hidden={idx > 0}
+                  className="inline-flex items-center gap-3 px-4 whitespace-nowrap"
+                >
+                  <span>{marqueeLabel}</span>
+                  <span className="text-[#E8B85B] text-[10px]">✦</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* SECTION 1: Hero Wish View with bidirectional enter/exit animation */}
         <section
           ref={sectionOneRef}
           className="relative flex flex-col items-center justify-center px-4 pt-1 pb-16"
           style={{
-            minHeight: 'calc(100% - 56px)',
+            minHeight: isAnniversaryEnvelope ? 'calc(100% - 94px)' : 'calc(100% - 56px)',
           }}
         >
           <div
@@ -746,7 +778,7 @@ export const WishLetterPage: React.FC<WishLetterPageProps> = ({
 
         {/* SECTION 2: Slow-Motion Re-triggerable Heart Ribbon + Sitting Couple + Uploaded-Shape Glass Speech Bubble + Blank 1:1 Paper */}
         <section
-          aria-label="ভালোবাসার চিঠির পাতা"
+          aria-label={isAnniversaryEnvelope ? 'শুভ বিবাহ বার্ষিকীর চিঠির পাতা' : 'ভালোবাসার চিঠির পাতা'}
           className="relative flex flex-col items-center w-full pt-4 pb-20"
         >
             {/* Full-width continuous crimson thread sweeping into a heart (re-draws slowly every time it enters view!) */}

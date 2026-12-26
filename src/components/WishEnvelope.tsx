@@ -66,6 +66,11 @@ export const WishEnvelope: React.FC<WishEnvelopeProps> = ({
   wishData,
   showThinScrollbar = false,
 }) => {
+  const isAnnivEnv = wishData?.templateId === 'envelope_anniversary';
+  const defaultPairName = isAnnivEnv ? 'আরিফ ও মেহজাবিন' : 'রাহাত ও তানহা';
+  const defaultHeading = isAnnivEnv ? 'শুভ বিবাহ বার্ষিকী' : 'ভালোবাসার ১০০ দিনের শুভেচ্ছা';
+  const coverPairName = wishData?.pairName || defaultPairName;
+  const coverHeading = wishData?.mainHeading || defaultHeading;
   const isInteractive = stage === 'idle';
   const showRibbonsMoved = stage !== 'idle';
   const isSealSpinning = stage === 'ribbons';
@@ -129,8 +134,9 @@ export const WishEnvelope: React.FC<WishEnvelopeProps> = ({
           {/* Layer 1: Clean spotless unsealed envelope base (900x1600 HD, hearts removed for live twinkling layer) */}
           <img
             src={ENVELOPE_ASSETS.cleanCover}
-            alt={wishData?.pairName ? `${wishData.pairName} — ভালোবাসার শুভেচ্ছা খাম` : 'ভালোবাসার শুভেচ্ছা খাম'}
+            alt={isAnnivEnv ? `${coverPairName} — শুভ বিবাহ বার্ষিকী খাম` : `${coverPairName} — ভালোবাসার শুভেচ্ছা খাম`}
             referrerPolicy="no-referrer"
+            decoding="sync"
             draggable={false}
             className="absolute inset-0 w-full h-full object-cover"
           />
@@ -247,6 +253,29 @@ export const WishEnvelope: React.FC<WishEnvelopeProps> = ({
               }}
             />
 
+            {/* Dynamic pair name overlay on the 3D rotating flap (replaces static cover text) */}
+            <div
+              className="absolute flex items-center justify-center px-2"
+              style={{
+                left: '14%',
+                right: '14%',
+                top: '22%',
+                height: '32%',
+                borderRadius: '26px',
+                background:
+                  'radial-gradient(closest-side, #FAF1E2 82%, rgba(250, 241, 226, 0.96) 93%, rgba(250, 241, 226, 0) 100%)',
+                backfaceVisibility: 'hidden',
+                WebkitBackfaceVisibility: 'hidden',
+              }}
+            >
+              <span
+                className="font-serif-bn font-bold text-[#6A0E19] text-center leading-tight truncate w-full"
+                style={{ fontSize: 'clamp(1.05rem, 6.2cqw, 2.05rem)' }}
+              >
+                {coverPairName}
+              </span>
+            </div>
+
             <div
               className="absolute inset-0"
               style={{
@@ -319,8 +348,10 @@ export const WishEnvelope: React.FC<WishEnvelopeProps> = ({
           {/* Layer 6: Untouched HD Original Artwork (minus the 3 hearts) for pixel-exact rest state */}
           <img
             src={ENVELOPE_ASSETS.coverNoHearts}
-            alt={wishData?.mainHeading || 'ভালোবাসার একশো দিনের শুভেচ্ছা'}
+            alt={coverHeading}
             referrerPolicy="no-referrer"
+            fetchPriority="high"
+            decoding="sync"
             draggable={false}
             className="absolute inset-0 w-full h-full object-cover pointer-events-none"
             style={{
@@ -329,6 +360,55 @@ export const WishEnvelope: React.FC<WishEnvelopeProps> = ({
               transition: 'opacity 120ms ease-out',
             }}
           />
+
+          {/* Dynamic Heading & Couple Name Overlays (automatically follow user edits, never show static demo name) */}
+          {stage === 'idle' && (
+            <>
+              <div
+                aria-hidden="true"
+                className="absolute pointer-events-none flex items-center justify-center px-3"
+                style={{
+                  left: '4%',
+                  right: '4%',
+                  top: '5.5%',
+                  height: '6.8%',
+                  borderRadius: '18px',
+                  background:
+                    'linear-gradient(180deg, rgba(252,244,230,0.96) 0%, #FCF4E6 14%, #FCF4E6 86%, rgba(252,244,230,0.96) 100%)',
+                  zIndex: 27,
+                }}
+              >
+                <span
+                  className="font-display-bn text-[#6A0E19] text-center leading-none truncate w-full"
+                  style={{ fontSize: 'clamp(1.08rem, 6.4cqw, 2.12rem)' }}
+                >
+                  {coverHeading}
+                </span>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="absolute pointer-events-none flex items-center justify-center px-3"
+                style={{
+                  left: '14%',
+                  right: '14%',
+                  top: '46.2%',
+                  height: '10.2%',
+                  borderRadius: '28px',
+                  background:
+                    'radial-gradient(closest-side, #FAF1E2 82%, rgba(250, 241, 226, 0.96) 93%, rgba(250, 241, 226, 0) 100%)',
+                  zIndex: 27,
+                }}
+              >
+                <span
+                  className="font-serif-bn font-bold text-[#6A0E19] text-center leading-tight truncate w-full"
+                  style={{ fontSize: 'clamp(1.15rem, 6.8cqw, 2.25rem)' }}
+                >
+                  {coverPairName}
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Three twinkling red sketchy hearts ("টিপ টিপ এনিমেশন") at their exact original coordinates */}
           <img

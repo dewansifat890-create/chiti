@@ -111,6 +111,18 @@ export const WISH_TEMPLATES: TemplateMeta[] = [
     isOriginal: true,
   },
   {
+    id: 'envelope_anniversary',
+    category: 'anniversary',
+    categoryLabel: 'অ্যানিভার্সারি',
+    title: 'শুভ বিবাহ বার্ষিকী',
+    tagline: 'মোমের সিলের খাম',
+    description:
+      'একই ৩ডি মোমের সিলের খাম—শুভ বিবাহ বার্ষিকী মার্কি, চিঠি, স্মৃতির গ্যালারি ও কমেন্ট বক্সসহ সাজানো।',
+    previewImage: '/assets/layers/cover-no-hearts.jpg',
+    durationLabel: 'ডেমো খাম',
+    isOriginal: true,
+  },
+  {
     id: 'birthday_candle',
     category: 'birthday',
     categoryLabel: 'জন্মদিন',
@@ -136,12 +148,12 @@ export const WISH_TEMPLATES: TemplateMeta[] = [
     id: 'anniversary_lantern',
     category: 'anniversary',
     categoryLabel: 'অ্যানিভার্সারি',
-    title: 'বিশেষ দিনের লণ্ঠন',
+    title: 'শুভ বিবাহ বার্ষিকী',
     tagline: 'আলোকিত লণ্ঠন কার্ড',
     description:
-      'বার্ষিকী, ঈদ বা যেকোনো বিশেষ দিনকে মনে রাখার ছন্দময় চিঠি ও অ্যালবাম।',
+      'বিবাহ বার্ষিকী বা বিশেষ একসাথে পথ চলার দিনকে মনে রাখার ছন্দময় চিঠি ও অ্যালবাম।',
     previewImage: GENERATED_IMAGES.anniversaryCard,
-    durationLabel: 'উপহার কার্ড',
+    durationLabel: 'বার্ষিকী কার্ড',
   },
 ];
 
@@ -260,11 +272,40 @@ export const DEFAULT_DEMO_LOVE_WISH: WishData = {
 // Keep alias so any existing import continues to compile cleanly
 export const DEFAULT_SIFAT_ADIBA_WISH = DEFAULT_DEMO_LOVE_WISH;
 
+export const DEFAULT_DEMO_ANNIVERSARY_ENVELOPE_WISH: WishData = {
+  ...DEFAULT_DEMO_LOVE_WISH,
+  slug: 'arif-mehjabin-anniversary-demo',
+  templateId: 'envelope_anniversary',
+  occasionName: 'শুভ বিবাহ বার্ষিকী',
+  headerTitle: 'শুভ বিবাহ বার্ষিকী',
+  mainHeading: 'শুভ বিবাহ বার্ষিকী',
+  pairName: 'আরিফ ও মেহজাবিন',
+  recipientName: 'মেহজাবিন',
+  senderName: 'আরিফ',
+  subtitle: 'শুভ বিবাহ বার্ষিকী — একসাথে পথ চলার সুন্দর গল্প',
+  salutation: 'প্রিয় জীবনসঙ্গী,',
+  storyParagraphs: [
+    'আমাদের একসাথে পথ চলার প্রতিটি দিন আজও ঠিক প্রথম দিনের মতোই সুন্দর আর আপন মনে হয়। ✨',
+    'তোমার ধৈর্য, হাসি আর ছোট ছোট যত্নগুলো সংসারটিকে সত্যিকারের শান্তির নীড় করে তুলেছে। 🥹',
+    'আগামী সবগুলো বছর এভাবেই একে অপরের হাত ধরে ভালোবাসা ও সম্মানে কাটাতে চাই—শুভ বিবাহ বার্ষিকী। ❤️',
+  ],
+  closingSignature: 'আরিফ ও মেহজাবিন',
+  closingTagline: 'শুভ বিবাহ বার্ষিকী • ২০ ডিসেম্বর ২০২৬',
+};
+
 export function createDefaultWishForTemplate(templateId: WishData['templateId']): WishData {
   const now = Date.now();
   if (templateId === 'envelope_love') {
     return {
       ...DEFAULT_DEMO_LOVE_WISH,
+      slug: '',
+      createdAtMs: now,
+    };
+  }
+
+  if (templateId === 'envelope_anniversary') {
+    return {
+      ...DEFAULT_DEMO_ANNIVERSARY_ENVELOPE_WISH,
       slug: '',
       createdAtMs: now,
     };
@@ -375,8 +416,9 @@ export function createDefaultWishForTemplate(templateId: WishData['templateId'])
     templateId: 'anniversary_lantern',
     themeMood: 'midnight_gold',
     createdAtMs: now,
-    headerTitle: 'বিশেষ দিনের শুভেচ্ছা',
-    mainHeading: 'এক সাথে পথ চলার আরও একটি বছর',
+    occasionName: 'শুভ বিবাহ বার্ষিকী',
+    headerTitle: 'শুভ বিবাহ বার্ষিকী',
+    mainHeading: 'শুভ বিবাহ বার্ষিকী',
     pairName: 'আরিফ ও মেহজাবিন',
     recipientName: 'মেহজাবিন',
     senderName: 'আরিফ',
@@ -412,7 +454,7 @@ export function createDefaultWishForTemplate(templateId: WishData['templateId'])
       },
     ],
     closingSignature: 'আরিফ ও মেহজাবিন',
-    closingTagline: 'বিশেষ দিনের শুভেচ্ছা • ১০ মার্চ ২০২৭',
+    closingTagline: 'শুভ বিবাহ বার্ষিকী • ১০ মার্চ ২০২৭',
     replyPromptTitle: 'তোমার অনুভূতি লিখো',
     replyPromptSub: 'নিচের বক্সে ছোট্ট একটা বার্তা পাঠিয়ে দাও।',
     enableReplyBox: true,
@@ -425,11 +467,13 @@ export function createEditableWishForTemplate(templateId: WishData['templateId']
   const occasion =
     templateId === 'envelope_love'
       ? 'ভালোবাসার ১০০ দিন'
-      : templateId === 'birthday_candle'
-        ? 'শুভ জন্মদিন'
-        : templateId === 'friendship_tea'
-          ? 'প্রিয় বন্ধুর চিঠি'
-          : 'অ্যানিভার্সারি';
+      : templateId === 'envelope_anniversary'
+        ? 'শুভ বিবাহ বার্ষিকী'
+        : templateId === 'birthday_candle'
+          ? 'শুভ জন্মদিন'
+          : templateId === 'friendship_tea'
+            ? 'প্রিয় বন্ধুর চিঠি'
+            : 'শুভ বিবাহ বার্ষিকী';
   return {
     ...base,
     slug: '',

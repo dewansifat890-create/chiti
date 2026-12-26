@@ -326,27 +326,49 @@ export async function saveWishToFirebase(wish: WishData): Promise<SaveWishResult
   return { ok: false, via: 'none', error: errMsg };
 }
 
+const memoryWishCache = new Map<string, WishData>();
+
 export async function fetchWishFromFirebase(slug: string): Promise<WishData | null> {
   if (!isFirebaseConfigured || !slug) return null;
+  const cached = memoryWishCache.get(slug);
+  if (cached) return cached;
+
   const db = getDb();
   const rtdb = getRtdb();
 
-  const [fsRes, rtdbRes] = await Promise.allSettled([
-    db ? getDoc(doc(db, 'wishes', slug)) : Promise.reject(new Error('fs_disabled')),
-    rtdb ? get(rtdbRef(rtdb, `wishes/${slug}`)) : Promise.reject(new Error('rtdb_disabled')),
-  ]);
-
-  if (fsRes.status === 'fulfilled' && fsRes.value.exists()) {
-    const data = fsRes.value.data() as WishData;
-    if (data?.templateId) return data;
+  const racers: Promise<WishData>[] = [];
+  if (rtdb) {
+    racers.push(
+      get(rtdbRef(rtdb, `wishes/${slug}`)).then((snap) => {
+        if (snap.exists()) {
+          const data = snap.val() as WishData;
+          if (data?.templateId) return data;
+        }
+        throw new Error('not_in_rtdb');
+      })
+    );
+  }
+  if (db) {
+    racers.push(
+      getDoc(doc(db, 'wishes', slug)).then((snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as WishData;
+          if (data?.templateId) return data;
+        }
+        throw new Error('not_in_fs');
+      })
+    );
   }
 
-  if (rtdbRes.status === 'fulfilled' && rtdbRes.value.exists()) {
-    const data = rtdbRes.value.val() as WishData;
-    if (data?.templateId) return data;
-  }
+  if (racers.length === 0) return null;
 
-  return null;
+  try {
+    const winner = await Promise.any(racers);
+    memoryWishCache.set(slug, winner);
+    return winner;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveWishReplyToFirebase(

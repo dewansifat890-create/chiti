@@ -65,7 +65,7 @@ export const TemplateGalleryHome: React.FC<TemplateGalleryHomeProps> = ({
   const handleNavigate = (next: MainDockRoute) => {
     setRoute(next);
     if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     }
   };
 
@@ -168,7 +168,7 @@ export const TemplateGalleryHome: React.FC<TemplateGalleryHomeProps> = ({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setFilter(id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full font-sans-bn text-[12.5px] sm:text-[13.5px] font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer border ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full font-sans-bn text-[12.5px] sm:text-[13.5px] font-semibold transition-colors duration-100 whitespace-nowrap shrink-0 cursor-pointer border ${
                         active
                           ? 'text-[#FFF8F0] border-[#6A1019]/70 shadow-[0_10px_22px_-10px_rgba(106,16,25,0.6),inset_0_1px_0_rgba(255,255,255,0.32)]'
                           : 'text-[#5B111A] border-white/85 hover:border-[#C88D2C]/45 shadow-[0_8px_20px_-14px_rgba(92,24,28,0.28),inset_0_1px_0_rgba(255,255,255,0.94)]'
@@ -198,22 +198,58 @@ export const TemplateGalleryHome: React.FC<TemplateGalleryHomeProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenPopupPreview(tpl.id)}
-                      className="w-full aspect-[4/5] rounded-[13px] sm:rounded-[14px] overflow-hidden bg-[#F5E7D5] border border-[#8C5B42]/12 mb-2.5 sm:mb-3 cursor-pointer"
+                      className="relative w-full aspect-[4/5] rounded-[13px] sm:rounded-[14px] overflow-hidden bg-[#F5E7D5] border border-[#8C5B42]/12 mb-2.5 sm:mb-3 cursor-pointer"
                     >
                       <img
                         src={tpl.previewImage}
                         alt={tpl.title}
                         referrerPolicy="no-referrer"
+                        loading="eager"
+                        fetchPriority="high"
                         decoding="sync"
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                       />
+                      {tpl.id === 'envelope_anniversary' && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-[4%] top-[5.2%] h-[8.5%] rounded-full flex items-center justify-center px-1"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, rgba(252,244,230,0.96) 0%, #FCF4E6 18%, #FCF4E6 82%, rgba(252,244,230,0.96) 100%)',
+                          }}
+                        >
+                          <span className="font-display-bn text-[#6A0E19] text-[10px] sm:text-[12.5px] leading-none truncate">
+                            শুভ বিবাহ বার্ষিকী
+                          </span>
+                        </div>
+                      )}
+                      {(tpl.id === 'envelope_love' || tpl.id === 'envelope_anniversary') && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-[14%] top-[48.5%] h-[13.5%] rounded-full flex items-center justify-center px-1"
+                          style={{
+                            background:
+                              'radial-gradient(closest-side, #FAF1E2 82%, rgba(250, 241, 226, 0.94) 93%, rgba(250, 241, 226, 0) 100%)',
+                          }}
+                        >
+                          <span className="font-serif-bn font-bold text-[#6A0E19] text-[10.5px] sm:text-[13px] leading-none truncate">
+                            {tpl.id === 'envelope_anniversary' ? 'আরিফ ও মেহজাবিন' : 'রাহাত ও তানহা'}
+                          </span>
+                        </div>
+                      )}
                     </button>
 
                     {/* Compact Card Body */}
                     <div className="flex-1 flex flex-col justify-between min-w-0">
                       <div className="mb-2.5">
-                        <p className="font-sans-bn text-[11px] sm:text-[11.5px] text-[#8C5B42] mb-0.5 truncate">
-                          {tpl.categoryLabel}
+                        <p className="inline-flex items-center gap-1 font-sans-bn text-[11px] sm:text-[11.5px] text-[#8C5B42] mb-0.5 truncate max-w-full">
+                          {tpl.id === 'envelope_love' && (
+                            <Heart className="w-3 h-3 text-[#B91C2C] fill-[#B91C2C] shrink-0" />
+                          )}
+                          {tpl.id === 'envelope_anniversary' && (
+                            <CalendarHeart className="w-3 h-3 text-[#9E1422] shrink-0" />
+                          )}
+                          <span className="truncate">{tpl.categoryLabel}</span>
                         </p>
                         <h2 className="font-display-bn text-[17px] sm:text-[20px] leading-[1.22] text-[#5B111A] line-clamp-1">
                           {tpl.title}

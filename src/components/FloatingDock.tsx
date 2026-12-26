@@ -45,7 +45,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
             onClick={() => onNavigate(id)}
             aria-label={label}
             aria-current={isActive ? 'page' : undefined}
-            className={`relative w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+            className={`relative w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-100 active:scale-95 cursor-pointer ${
               isActive
                 ? 'bg-[#6A1019] text-[#FFF8F0] shadow-[0_6px_16px_-6px_rgba(106,16,25,0.55)]'
                 : 'text-[#5B111A] hover:bg-[#F3E6D6]/80'

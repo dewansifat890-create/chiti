@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, X } from 'lucide-react';
-import { WishData } from '../types/wish';
+import { WishData, isEnvelopeTemplate } from '../types/wish';
 import { Stage, WishEnvelope } from './WishEnvelope';
 import { WishLetterPage } from './WishLetterPage';
 import { SpecialWishViewer } from './SpecialWishViewer';
@@ -165,7 +165,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   if (!wish || typeof document === 'undefined') return null;
 
   const isInteractiveEnvelope =
-    mode === 'interactive' && wish.templateId === 'envelope_love';
+    mode === 'interactive' && isEnvelopeTemplate(wish.templateId);
 
   return createPortal(
     <div
@@ -181,7 +181,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
           ref={audioRef}
           src={BG_MUSIC_SRC}
           loop
-          preload="metadata"
+          preload="none"
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
         />
@@ -243,7 +243,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
               style={{ containerType: 'size' }}
             >
               {mode === 'interactive' ? (
-                wish.templateId === 'envelope_love' ? (
+                isEnvelopeTemplate(wish.templateId) ? (
                   <WishEnvelope
                     stage={stage}
                     onOpen={handleOpenEnvelope}
@@ -266,7 +266,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                     muted={muted}
                   />
                 )
-              ) : wish.templateId === 'envelope_love' ? (
+              ) : isEnvelopeTemplate(wish.templateId) ? (
                 <WishLetterPage wishData={wish} isPreview showThinScrollbar />
               ) : (
                 <SpecialWishViewer wish={wish} isPreview embedded showThinScrollbar />
